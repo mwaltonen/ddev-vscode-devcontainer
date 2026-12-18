@@ -65,7 +65,7 @@ EOF
 
   # Wait for VS Code Dev Containers to finish attaching and copying ~/.gitconfig
   local count=0
-  while [ "${count}" -lt 30 ] && ! ddev exec "[ -e ${HOME}/.gitconfig ]" 2>/dev/null; do
+  while [ "${count}" -lt 90 ] && ! ddev exec "[ -e ${HOME}/.gitconfig ]" 2>/dev/null; do
     count=$((count + 1))
     sleep 1
   done
@@ -241,6 +241,9 @@ close_new_vscode_windows() {
             fi
           done < <(xdotool search --name "Visual Studio Code" 2>/dev/null || true)
           if [ "${closed}" -eq 1 ]; then sleep 1; fi
+        fi
+        if [ -n "${GITHUB_ACTIONS:-}" ]; then
+          pkill -f '/usr/share/code/code' >/dev/null 2>&1 || true
         fi
         ;;
     esac
