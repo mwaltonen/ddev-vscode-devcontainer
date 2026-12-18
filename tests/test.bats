@@ -75,8 +75,9 @@ EOF
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
       echo "# Xvfb status: $(pgrep -ax Xvfb || echo 'not running')" >&3
       echo "# Code processes: $(pgrep -ax code || echo 'none')" >&3
-      echo "# Latest VS Code logs:" >&3
-      find "${HOME}/.config/Code/logs" -type f -name '*.log' -exec tail -n 20 {} + 2>/dev/null | tail -n 60 | sed 's/^/# /' >&3 || true
+      echo "# Container gitconfig files: $(ddev exec --user root "ls -la /root/.gitconfig ${HOME}/.gitconfig 2>&1 || true")" >&3
+      echo "# Dev Containers / exthost logs:" >&3
+      find "${HOME}/.config/Code/logs" -type f \( -iname '*container*.log' -o -name 'exthost.log' -o -name 'renderer.log' \) -exec tail -n 40 {} + 2>/dev/null | sed 's/^/# /' >&3 || true
     fi
   fi
 

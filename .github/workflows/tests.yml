@@ -46,13 +46,20 @@ jobs:
           # Allow Electron's sandbox to run on Ubuntu 24.04 runners
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo chmod 4755 /usr/share/code/chrome-sandbox || true
-          # Disable Workspace Trust and first-run prompts for headless CI
-          mkdir -p "$HOME/.config/Code/User"
+          # Disable Workspace Trust, keyring prompts, and GPU acceleration for headless CI
+          mkdir -p "$HOME/.vscode" "$HOME/.config/Code/User"
+          cat <<'EOF' > "$HOME/.vscode/argv.json"
+          {
+            "password-store": "basic",
+            "disable-hardware-acceleration": true
+          }
+          EOF
           cat <<'EOF' > "$HOME/.config/Code/User/settings.json"
           {
             "security.workspace.trust.enabled": false,
             "telemetry.telemetryLevel": "off",
-            "update.mode": "none"
+            "update.mode": "none",
+            "dev.containers.logLevel": "trace"
           }
           EOF
           code --install-extension ms-vscode-remote.remote-containers
