@@ -39,12 +39,26 @@ jobs:
       - name: Install VS Code, Dev Containers extension, and Xvfb
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xdotool curl
+          sudo apt-get install -y xvfb xdotool dbus-x11 curl
           curl -fsSL "https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64" -o /tmp/vscode.deb
           sudo apt-get install -y /tmp/vscode.deb
           rm -f /tmp/vscode.deb
+          # Allow Electron's sandbox to run on Ubuntu 24.04 runners
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo chmod 4755 /usr/share/code/chrome-sandbox || true
+          # Disable Workspace Trust and first-run prompts for headless CI
+          mkdir -p "$HOME/.config/Code/User"
+          cat <<'EOF' > "$HOME/.config/Code/User/settings.json"
+          {
+            "security.workspace.trust.enabled": false,
+            "telemetry.telemetryLevel": "off",
+            "update.mode": "none"
+          }
+          EOF
           code --install-extension ms-vscode-remote.remote-containers
           nohup Xvfb :99 -screen 0 1280x1024x24 </dev/null >/tmp/xvfb.log 2>&1 &
+          sleep 1
+          pgrep -x Xvfb
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
       - uses: ddev/github-action-add-on-test@v2

@@ -70,6 +70,16 @@ EOF
     sleep 1
   done
 
+  if ! ddev exec "[ -e ${HOME}/.gitconfig ]" 2>/dev/null; then
+    echo "# Timed out waiting for VS Code to copy ~/.gitconfig into container" >&3
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      echo "# Xvfb status: $(pgrep -ax Xvfb || echo 'not running')" >&3
+      echo "# Code processes: $(pgrep -ax code || echo 'none')" >&3
+      echo "# Latest VS Code logs:" >&3
+      find "${HOME}/.config/Code/logs" -type f -name '*.log' -exec tail -n 20 {} + 2>/dev/null | tail -n 60 | sed 's/^/# /' >&3 || true
+    fi
+  fi
+
   # Confirm the container ~/.gitconfig contains the host's git config entries
   HOST_GIT_SETTING="$(git config --file "${HOME}/.gitconfig" --list | grep -Ev '^(core\.autocrlf|safe\.directory)=' | head -n 1 || true)"
   if [ -n "${HOST_GIT_SETTING}" ]; then
