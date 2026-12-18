@@ -57,30 +57,6 @@ if [[ ${CODE_CONTAINER+x} ]]; then
         ddev start
     fi
 
-    # Remove DDEV's default .gitconfig file to allow DEV Containers extension to perform default behavior. https://code.visualstudio.com/remote/advancedcontainers/sharing-git-credentials
-    MAX_COUNT=5
-    NEED_GITCONFIG_WAIT=0
-    if [ -e "${HOME}/.gitconfig" ] && ddev exec --quiet --service "$SERVICE" command -v git > /dev/null 2>&1; then
-        ddev exec --quiet --service "$SERVICE" rm -f "${HOME}/.gitconfig"
-        if ddev exec --quiet --service "$SERVICE" "command -v sudo > /dev/null 2>&1 && sudo -n true" > /dev/null 2>&1; then
-            ddev exec --quiet --service "$SERVICE" "sudo -n git config --system core.autocrlf input && sudo -n git config --system safe.directory \"*\""
-        else
-            echo "WARN: sudo is not available in the $SERVICE container. Waiting up to $MAX_COUNT seconds for VS Code to copy .gitconfig."
-            NEED_GITCONFIG_WAIT=1
-        fi
-    fi
-
     "${CODE_EXECUTABLE}" --folder-uri "vscode-remote://attached-container+$(printf "%s" "$CODE_CONTAINER" | od -A n -t x1 | sed 's/ *//g' | tr -d '\n')${CODE_PATH}"
 
-    # Fallback when sudo is unavailable: wait for VSCode to finish copying .gitconfig and then re-add DDEV default configs.
-    if [ "$NEED_GITCONFIG_WAIT" -eq 1 ]; then
-        COUNT=0
-        sleep 1
-        while [ "$COUNT" -lt "$MAX_COUNT" ] && ! ddev exec --service "$SERVICE" "[ -e ${HOME}/.gitconfig ]" 2> /dev/null; do
-            COUNT=$((COUNT+1))
-            sleep 1
-        done
-
-        ddev exec --service "$SERVICE" "git config --global core.autocrlf input; git config --global safe.directory \"*\""
-    fi
 fi

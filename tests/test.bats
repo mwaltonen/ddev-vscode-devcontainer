@@ -55,8 +55,8 @@ health_checks() {
 EOF
   fi
 
-  # Add a test value to the container's ~/.gitconfig to confirm it gets removed
-  run ddev exec "git config --global test.ddevvalue original"
+  # Confirm the post-start hook moved DDEV's default ~/.gitconfig to /etc/gitconfig
+  run ddev exec "[ ! -e ${HOME}/.gitconfig ]"
   assert_success
 
   snapshot_vscode_windows
@@ -69,10 +69,6 @@ EOF
     count=$((count + 1))
     sleep 1
   done
-
-  # Confirm the original container ~/.gitconfig was removed
-  run ddev exec "git config --global --get test.ddevvalue"
-  assert_failure
 
   # Confirm the container ~/.gitconfig contains the host's git config entries
   HOST_GIT_SETTING="$(git config --file "${HOME}/.gitconfig" --list | grep -Ev '^(core\.autocrlf|safe\.directory)=' | head -n 1 || true)"

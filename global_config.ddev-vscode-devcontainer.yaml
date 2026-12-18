@@ -1,0 +1,15 @@
+#ddev-generated
+hooks:
+  post-start:
+    - exec-host: |
+        # Move each container's default .gitconfig to /etc/gitconfig to act as default configs
+        # and allow VS Code Dev Containers to copy the host user's .gitconfig.
+        # https://code.visualstudio.com/remote/advancedcontainers/sharing-git-credentials
+        compose_file=".ddev/.ddev-docker-compose-full.yaml"
+        [ -f "$compose_file" ] || exit 0
+        for service in $(awk '/^services:/{flag=1; next} /^[^ ]/{flag=0} flag && /^  [A-Za-z0-9_.-]+:/{sub(/:.*/, "", $1); print $1}' "$compose_file"); do
+          gitconfig="$(ddev exec --skip-hooks --quiet --service "$service" --raw -- sh -c 'command -v git >/dev/null 2>&1 && [ -f "$HOME/.gitconfig" ] && printf "%s" "$HOME/.gitconfig"' 2>/dev/null || true)"
+          if [ -n "$gitconfig" ]; then
+            ddev exec --skip-hooks --quiet --service "$service" --user root --raw -- sh -c 'cat "$1" >> /etc/gitconfig && rm -f "$1" && chown root:root /etc/gitconfig && chmod 644 /etc/gitconfig' _ "$gitconfig"
+          fi
+        done

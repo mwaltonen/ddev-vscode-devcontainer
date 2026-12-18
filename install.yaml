@@ -4,6 +4,7 @@ name: ddev-vscode-devcontainer
 # DDEV environment variables can be interpolated into these filenames
 global_files:
 - commands/host/code
+- global_config.ddev-vscode-devcontainer.yaml
 
 # Version constraint for DDEV that will be validated against the running DDEV executable
 # and prevent add-on from being installed if it doesn't validate.
