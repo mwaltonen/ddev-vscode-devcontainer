@@ -58,10 +58,23 @@ jobs:
           {
             "security.workspace.trust.enabled": false,
             "telemetry.telemetryLevel": "off",
-            "update.mode": "none",
-            "dev.containers.logLevel": "trace"
+            "update.mode": "none"
           }
           EOF
+          # Pre-confirm Dev Containers' first-time attach modal dialog for headless CI
+          python3 - <<'PY'
+          import os, sqlite3
+          db_path = os.path.expanduser("~/.config/Code/User/globalStorage/state.vscdb")
+          os.makedirs(os.path.dirname(db_path), exist_ok=True)
+          con = sqlite3.connect(db_path)
+          con.execute("CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)")
+          con.execute(
+              "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
+              ("ms-vscode-remote.remote-containers", '{"userConfirmedAttachToContainerRequiresTrust":true}'),
+          )
+          con.commit()
+          con.close()
+          PY
           code --install-extension ms-vscode-remote.remote-containers
           nohup Xvfb :99 -screen 0 1280x1024x24 </dev/null >/tmp/xvfb.log 2>&1 &
           sleep 1
